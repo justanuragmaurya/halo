@@ -28,7 +28,7 @@ track: "ft-inkling"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["modal", "nebius", "openrouter", "white-circle", "lovable"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
 title: ""
@@ -104,10 +104,10 @@ optimization:
 finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
+  recipe: "competition/devops/configs/sft_inkling2_mini.yaml"            # path of the Halo config you trained with
   command: ""           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
+  dataset_code: "competition/devops/generate_sft_data.py"      # path of the code that generated it
   generated_with: []    # models that generated the data, each as "<service>: <model>"
   eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
@@ -158,6 +158,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts: []       # paths with logs, traces or profiles
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
   - {name: "Claude Code", model: "claude-opus-5-5"}
+  - {name: "Antigravity", model: "Gemini 4 Neon"}
 notes: ""           # free form: anything else the judges should know
 limitations: ""     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same

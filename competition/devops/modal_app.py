@@ -35,7 +35,11 @@ halo_image = (
 vllm_image = (
     modal.Image.from_registry(VLLM_NIGHTLY_URI)
     .entrypoint([])
-    .run_commands(f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}'")
+    .run_commands(
+        "apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*",
+        'ln -sf "$(command -v python3)" /usr/local/bin/python',
+        f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}'",
+    )
     .add_local_dir("competition/devops", remote_path="/workspace/competition/devops")
 )
 
@@ -153,6 +157,7 @@ def smoke_vllm(model: str = "thinkingmachines/Inkling-2-Mini", pilot_per_family:
         [
             "vllm", "serve", model,
             "--tensor-parallel-size", "1",
+            "--max-model-len", "16384",
             "--reasoning-parser", "inkling",
             "--port", "8000",
         ],

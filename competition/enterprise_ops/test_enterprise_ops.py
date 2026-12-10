@@ -125,7 +125,18 @@ class TestEnterpriseOpsSuite(unittest.TestCase):
             ],
         )
 
-        # 6. Plain prose returns None
+        # 6. Bare concatenated JSON tool calls without fences
+        bare_reply = '{"tool":"db_describe","args":{"table":"alerts"}}{"tool":"db_query","args":{"table":"alerts","where":{"alert_id":"ALT_1"}}}'
+        c6 = parse_tool_calls(bare_reply)
+        self.assertEqual(
+            c6,
+            [
+                {"tool": "db_describe", "args": {"table": "alerts"}},
+                {"tool": "db_query", "args": {"table": "alerts", "where": {"alert_id": "ALT_1"}}},
+            ],
+        )
+
+        # 7. Plain prose returns None
         self.assertIsNone(parse_tool_calls("- Bullet one.\n- Bullet two.\n```final_json\n{}\n```"))
 
     def test_readonly_table_guards(self) -> None:

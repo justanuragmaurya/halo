@@ -105,6 +105,27 @@ def parse_tool_calls(assistant_text: str) -> list[dict[str, Any]] | None:
             if norm:
                 calls.append(norm)
 
+    # 3. Bare / concatenated JSON tool calls outside fences (e.g. `{"tool":...}{"tool":...}`)
+    #    Only run when no fenced/native tool calls were found and no ```final_json block is present.
+    if not calls and not has_final_json(assistant_text):
+        decoder = json.JSONDecoder()
+        pos = 0
+        n = len(assistant_text)
+        while pos < n:
+            idx = assistant_text.find("{", pos)
+            if idx == -1:
+                break
+            try:
+                obj, end = decoder.raw_decode(assistant_text, idx)
+            except json.JSONDecodeError:
+                pos = idx + 1
+                continue
+            pos = end
+            if isinstance(obj, dict) and ("tool" in obj or "name" in obj):
+                norm = _normalize_call(obj)
+                if norm:
+                    calls.append(norm)
+
     return calls if calls else None
 
 

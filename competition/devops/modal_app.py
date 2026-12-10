@@ -44,6 +44,7 @@ SHARED_ENV = {
     "HF_DATASETS_CACHE": "/mnt/halo/hf/datasets",
     "TMPDIR": "/mnt/halo/tmp",
     "HALO_DATA_ROOT": "/mnt/halo",
+    "CUDA_DEVICE_MAX_CONNECTIONS": "1",
     "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
     "PYTHONPATH": "/workspace",
 }
@@ -52,6 +53,17 @@ SHARED_ENV = {
 def _ensure_dirs() -> None:
     for sub in ("hf", "hf/datasets", "tmp", "data", "checkpoints", "evals"):
         (Path("/mnt/halo") / sub).mkdir(parents=True, exist_ok=True)
+
+
+def _config_with_dataset(base_yaml: str, dataset_path: str, tag: str) -> str:
+    """Write a copy of base_yaml with `dataset` replaced (Halo refuses --dataset CLI overrides)."""
+    import yaml
+
+    cfg = yaml.safe_load(Path("/workspace", base_yaml).read_text(encoding="utf-8"))
+    cfg["dataset"] = [dataset_path]
+    out_path = Path("/mnt/halo/tmp") / f"{tag}.yaml"
+    out_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    return str(out_path)
 
 
 def _run(cmd: list[str], *, cwd: str = "/workspace") -> None:
@@ -78,10 +90,12 @@ def smoke_sft() -> None:
         "python", "competition/devops/generate_sft_data.py",
         "--gold_smoke", "--per_family", "10", "--output", smoke_jsonl,
     ])
+    smoke_yaml = _config_with_dataset(
+        "competition/devops/configs/sft_inkling2_mini.yaml", smoke_jsonl, "smoke_sft"
+    )
     _run([
         "python", "scripts/training/sft.py",
-        "competition/devops/configs/sft_inkling2_mini.yaml",
-        f"--dataset={smoke_jsonl}",
+        smoke_yaml,
         "--max_steps=5",
         "--gradient_accumulation_steps=2",
         "--eval_strategy=no",
@@ -108,10 +122,12 @@ def smoke_offline_grpo() -> None:
         "python", "competition/devops/score_rollouts.py",
         "--smoke", "--per_family", "8", "--output", smoke_jsonl,
     ])
+    smoke_yaml = _config_with_dataset(
+        "competition/devops/configs/offline_grpo_inkling2_mini.yaml", smoke_jsonl, "smoke_grpo"
+    )
     _run([
         "python", "scripts/training/grpo/offline.py",
-        "competition/devops/configs/offline_grpo_inkling2_mini.yaml",
-        f"--dataset={smoke_jsonl}",
+        smoke_yaml,
         "--max_steps=10",
         "--gradient_accumulation_steps=2",
         "--eval_strategy=no",
@@ -143,9 +159,11 @@ def smoke_vllm(model: str = "thinkingmachines/Inkling-2-Mini", pilot_per_family:
         cwd="/workspace",
     )
     try:
-        # Wait for health endpoint
+        # Wait for health endpoint (fail fast if vLLM exits early)
         deadline = time.time() + 600
         while time.time() < deadline:
+            if server.poll() is not None:
+                raise RuntimeError(f"vLLM server exited early with code {server.returncode}")
             try:
                 with urllib.request.urlopen("http://localhost:8000/health", timeout=5) as r:
                     if r.status == 200:
@@ -186,10 +204,12 @@ def smoke_vllm(model: str = "thinkingmachines/Inkling-2-Mini", pilot_per_family:
 )
 def train_sft(dataset_path: str = "/mnt/halo/data/sft_train.jsonl", output_dir: str = "/mnt/halo/checkpoints/inkling2-mini-devops-sft") -> None:
     _ensure_dirs()
+    cfg_yaml = _config_with_dataset(
+        "competition/devops/configs/sft_inkling2_mini.yaml", dataset_path, "train_sft"
+    )
     _run([
         "python", "scripts/training/sft.py",
-        "competition/devops/configs/sft_inkling2_mini.yaml",
-        f"--dataset={dataset_path}",
+        cfg_yaml,
         f"--output_dir={output_dir}",
         "--report_to=none",
     ])
@@ -228,11 +248,13 @@ def train_offline_grpo(
     output_dir: str = "/mnt/halo/checkpoints/inkling2-mini-devops-grpo-r1",
 ) -> None:
     _ensure_dirs()
+    cfg_yaml = _config_with_dataset(
+        "competition/devops/configs/offline_grpo_inkling2_mini.yaml", dataset_path, "train_offline_grpo"
+    )
     _run([
         "python", "scripts/training/grpo/offline.py",
-        "competition/devops/configs/offline_grpo_inkling2_mini.yaml",
+        cfg_yaml,
         f"--model_name_or_path={model_path}",
-        f"--dataset={dataset_path}",
         f"--output_dir={output_dir}",
         "--report_to=none",
     ])

@@ -31,10 +31,10 @@ track: "ft-inkling"
 partner_tracks: ["modal", "nebius", "openrouter", "white-circle", "lovable"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Post-training Inkling-2-Mini for EnterpriseOps multi-turn policy execution and strict constraint compliance"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Post-trains thinkingmachines/Inkling-2-Mini (text-tower attention LoRA SFT + turn-level Offline GRPO via Halo on 1x H200) on multi-turn SQLite EnterpriseOps workflows with strict policy-compliance and dense output constraints, evaluated on 5 structurally disjoint unseen enterprise domains and untouched public allenai/IFBench_test."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -57,7 +57,7 @@ run:
   command: ""       # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -104,13 +104,13 @@ optimization:
 finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: "competition/devops/configs/sft_inkling2_mini.yaml"            # path of the Halo config you trained with
+  recipe: "competition/enterprise_ops/configs/sft_inkling2_mini.yaml"            # path of the Halo config you trained with
   command: ""           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "competition/devops/generate_sft_data.py"      # path of the code that generated it
+  dataset_code: "competition/enterprise_ops/generate_sft_data.py"      # path of the code that generated it
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_command: "python competition/enterprise_ops/eval.py --model thinkingmachines/Inkling-2-Mini --backend hf --split eval --per_domain 20 --seed 42 --output_dir /tmp/entops_eval"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "competition/enterprise_ops/generators/eval_domains.py"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -149,7 +149,9 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on:
+  - "https://huggingface.co/datasets/ServiceNow-AI/EnterpriseOps-Gym (task design inspiration; all schemas/generators in competition/enterprise_ops/ are newly implemented)"
+  - "https://huggingface.co/datasets/allenai/IFBench_test (untouched public OOD constraint-following evaluation benchmark)"
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to

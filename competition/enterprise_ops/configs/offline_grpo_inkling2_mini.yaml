@@ -1,0 +1,66 @@
+# Stage 2: Offline GRPO for thinkingmachines/Inkling-2-Mini on EnterpriseOps + Multi-Constraint Compliance (1x H200).
+# Trains on single-turn (prompt, completions, rewards) groups scored by EnterpriseEpisode.grade()
+# (plus optional White Circle Policy API when configured).
+# Launch:
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py \
+#     competition/enterprise_ops/configs/offline_grpo_inkling2_mini.yaml --report_to=none
+
+# --- Model (point to merged SFT bf16 checkpoint for Stage 2, or base for smoke test) ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+# --- LoRA (text tower attention only; experts frozen) ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset (pre-scored turn-level groups; override via temp YAML) ---
+dataset:
+- /mnt/halo/data/entops_grpo_r1.jsonl
+test_size: 0.05
+
+# --- Offline GRPO Hyperparameters ---
+loss_type: dapo
+advantage_method: quantile_norm
+initial_min_log_prob: -0.5
+kl_beta: 0.05
+use_chunked_grpo_logprobs: true
+
+# --- Training ---
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+num_train_epochs: 1.0
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 5.0e-06
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+seed: 42
+
+# --- Sequence Lengths ---
+max_prompt_length: 3072
+max_completion_length: 1024
+
+# --- Output & Logging ---
+output_dir: /mnt/halo/checkpoints/inkling2-mini-entops-grpo-r1
+save_strategy: steps
+save_steps: 50
+save_total_limit: 2
+save_only_model: true
+eval_strategy: steps
+eval_steps: 25
+logging_steps: 1
+logging_first_step: true
+report_to: none
+generate_eval_examples: false
+
+# --- Data ---
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true

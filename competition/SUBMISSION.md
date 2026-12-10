@@ -15,28 +15,28 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+We post-train `thinkingmachines/Inkling-2-Mini` using Halo's 1-GPU text-tower attention LoRA SFT followed by turn-level Offline GRPO (`competition/enterprise_ops/`). Base `Inkling-2-Mini` is strong on single-turn coding and DevOps CLI tasks, but struggles on multi-turn database policy compliance and dense verifiable output constraints. Our training pipeline teaches reliable multi-turn lookup/policy verification, forbidden-override refusal, and exact constraint compliance across 5 synthetic enterprise domains (10 templates), and evaluates generalization on 5 structurally disjoint unseen enterprise domains plus untouched public `allenai/IFBench_test`.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Pending Stage 1/2 training and 3-seed final evaluation (manifest `result` fields remain `null` until measured).
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python competition/enterprise_ops/eval.py --model thinkingmachines/Inkling-2-Mini --backend hf --split eval --per_domain 20 --seed 42 --output_dir /tmp/entops_eval
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Runs offline in the stock Halo 1.3.0 image on 1x H200 (no API keys or extra packages required).
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+- `ServiceNow-AI/EnterpriseOps-Gym` (task design inspiration; all schemas and parametric generators in `competition/enterprise_ops/` are newly implemented).
+- `allenai/IFBench_test` (untouched public OOD constraint-following evaluation benchmark).
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+Post-training uses text-tower attention LoRA (`r=16`) with frozen MoE experts; evaluation covers SQLite-backed enterprise workflows and programmatic output constraints (not GUI/browser automation or multimodal vision tasks).
 
 ## Acknowledgment
 

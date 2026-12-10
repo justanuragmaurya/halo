@@ -1,0 +1,53 @@
+# Stage 1: LoRA SFT for thinkingmachines/Inkling-2-Mini on EnterpriseOps + Multi-Constraint Compliance (1x H200).
+# Derived from examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml.
+# Launch:
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py \
+#     competition/enterprise_ops/configs/sft_inkling2_mini.yaml --report_to=none
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+# --- LoRA (r=16, alpha=32 on text tower attention only; experts stay frozen) ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset (override via a temp YAML; Halo refuses --dataset CLI overrides) ---
+dataset:
+- /mnt/halo/data/entops_sft_train.jsonl
+conversation_field: messages
+assistant_message_template: "<|message_model|>"
+test_size: 0.05
+dataset_num_proc: 8
+
+# --- Sequence & Batch ---
+packing: true
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & Schedule ---
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 10
+num_train_epochs: 2.0
+seed: 42
+
+# --- Output & Logging ---
+output_dir: /mnt/halo/checkpoints/inkling2-mini-entops-sft
+save_strategy: steps
+save_steps: 50
+save_total_limit: 2
+save_only_model: true
+eval_strategy: steps
+eval_steps: 25
+logging_steps: 1
+report_to: none
+generate_eval_examples: false

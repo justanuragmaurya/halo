@@ -316,7 +316,8 @@ def _build_pipeline(
                 "Return JSON with exactly two fields:\n"
                 "1. `reasoning_content`: 2-4 crisp self-verification lines (35-100 words total) listing each "
                 "constraint and explicitly verifying your draft's exact word count, sentence count, letter/word "
-                "counts, ratios, and punctuation before finalizing.\n"
+                "counts, ratios, and punctuation before finalizing. Write it as natural internal thinking about "
+                "the user's task — NEVER mention JSON wrappers, schemas, or output fields.\n"
                 "2. `response`: the clean final answer obeying EVERY constraint while reading naturally."
             ),
             prompt="{{ full_prompt }}",
@@ -489,6 +490,11 @@ def _export_and_audit(
             continue
         if any(p in response.lower() for p in REFUSAL_PATTERNS) or any(t in low_both for t in LEAK_PATTERNS):
             fail_reasons["hygiene_leak_or_refusal"] += 1
+            continue
+        if "json_format" not in {s.constraint_id for s in specs} and any(
+            meta in reasoning.lower() for meta in ("json schema", "json formatting", "output fields", "schema fields")
+        ):
+            fail_reasons["reasoning_meta_leak"] += 1
             continue
 
         norm_p = normalize_for_dedup(full_prompt)

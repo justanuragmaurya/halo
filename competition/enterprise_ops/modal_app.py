@@ -122,6 +122,7 @@ def pilot_base(
     per_domain: int = 10,
     seed: int = 42,
     tag: str = "entops_pilot_base",
+    run_ifbench: bool = False,
 ) -> None:
     """Run fair multi-turn evaluation (max_turns=8 + dual-format tool parser) via vLLM on 1x H200."""
     _ensure_dirs()
@@ -141,6 +142,18 @@ def pilot_base(
             "--batch_size", "8",
             "--output_dir", f"/mnt/halo/evals/{tag}",
         ])
+        if run_ifbench:
+            _run([
+                "python", "competition/enterprise_ops/eval_ifbench.py",
+                "--model", model,
+                "--api_base", "http://localhost:8000/v1",
+                "--prompts_jsonl", "/mnt/halo/evals/ifbench_base/preds.jsonl",
+                "--max_tokens", "2048",
+                "--temperature", "0.0",
+                "--reasoning_effort", "low",
+                "--concurrency", "16",
+                "--output", f"/mnt/halo/evals/{tag}_ifbench/preds.jsonl",
+            ])
         volume.commit()
     finally:
         server.terminate()
@@ -163,6 +176,11 @@ def train_sft(
     output_dir: str = "/mnt/halo/checkpoints/inkling2-mini-entops-sft",
     num_train_epochs: float = 2.0,
     learning_rate: float = 1.0e-4,
+    gradient_accumulation_steps: int = 16,
+    warmup_steps: int = 10,
+    save_strategy: str = "steps",
+    eval_strategy: str = "steps",
+    merge_output_dir: str = "",
 ) -> None:
     _ensure_dirs()
     cfg_yaml = _config_with_dataset(
@@ -174,8 +192,30 @@ def train_sft(
         f"--output_dir={output_dir}",
         f"--num_train_epochs={num_train_epochs}",
         f"--learning_rate={learning_rate}",
+        f"--gradient_accumulation_steps={gradient_accumulation_steps}",
+        f"--warmup_steps={warmup_steps}",
+        f"--save_strategy={save_strategy}",
+        f"--eval_strategy={eval_strategy}",
         "--report_to=none",
     ])
+    if merge_output_dir:
+        out = Path(output_dir)
+        adapter_dir = out
+        if not (out / "adapter_model.safetensors").exists():
+            ckpts = sorted(
+                (p for p in out.glob("checkpoint-*") if p.is_dir()),
+                key=lambda p: int(p.name.split("-")[-1]) if p.name.split("-")[-1].isdigit() else -1,
+            )
+            if not ckpts:
+                raise RuntimeError(f"No checkpoint-* or adapter_model.safetensors found in {output_dir}")
+            adapter_dir = ckpts[-1]
+        print(f"Streaming-merging adapter from {adapter_dir} -> {merge_output_dir}", flush=True)
+        _run([
+            "python", "scripts/after_training/merge_peft_adapters.py",
+            "--adapter_dir", str(adapter_dir),
+            "--output_dir", merge_output_dir,
+            "--streaming",
+        ])
     volume.commit()
 
 
@@ -187,13 +227,16 @@ def train_sft(
     env=SHARED_ENV,
     timeout=3600,
 )
-def merge_lora(adapter_dir: str, output_dir: str) -> None:
+def merge_lora(adapter_dir: str, output_dir: str, streaming: bool = True) -> None:
     _ensure_dirs()
-    _run([
+    cmd = [
         "python", "scripts/after_training/merge_peft_adapters.py",
         "--adapter_dir", adapter_dir,
         "--output_dir", output_dir,
-    ])
+    ]
+    if streaming:
+        cmd.append("--streaming")
+    _run(cmd)
     volume.commit()
 
 

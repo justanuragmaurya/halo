@@ -21,6 +21,7 @@ dataset:
 - /mnt/halo/data/entops_sft_train.jsonl
 conversation_field: messages
 assistant_message_template: "<|message_model|>"
+reasoning_effort_field: reasoning_effort
 test_size: 0.05
 dataset_num_proc: 8
 
@@ -34,10 +35,10 @@ gradient_checkpointing_kwargs:
   use_reentrant: true
 
 # --- Optimizer & Schedule ---
-learning_rate: 1.0e-04
+learning_rate: 5.0e-05
 lr_scheduler_type: cosine
-warmup_steps: 10
-num_train_epochs: 2.0
+warmup_steps: 3
+num_train_epochs: 1.0
 seed: 42
 
 # --- Output & Logging ---

@@ -27,20 +27,31 @@ from competition.enterprise_ops.if_verifiers import max_jaccard, normalize_for_d
 LEAK_TOKENS = ("<think>", "</think>", "<|content_invoke_tool_json|>", "<|content_thinking|>", "<|message_model|>")
 
 
-def _normalize_row(row: dict[str, Any]) -> dict[str, Any]:
+def _normalize_row(
+    row: dict[str, Any],
+    *,
+    drop_reasoning_content: bool = False,
+    reasoning_effort: str | None = None,
+) -> dict[str, Any]:
     norm_msgs: list[dict[str, Any]] = []
     for m in row["messages"]:
         role = str(m["role"])
         content = str(m.get("content") or "")
-        rc = m.get("reasoning_content")
-        rc_str = str(rc).strip() if (role == "assistant" and rc and str(rc).strip()) else None
-        norm_msgs.append({"role": role, "content": content, "reasoning_content": rc_str})
-    return {
+        if drop_reasoning_content:
+            norm_msgs.append({"role": role, "content": content})
+        else:
+            rc = m.get("reasoning_content")
+            rc_str = str(rc).strip() if (role == "assistant" and rc and str(rc).strip()) else None
+            norm_msgs.append({"role": role, "content": content, "reasoning_content": rc_str})
+    out: dict[str, Any] = {
         "messages": norm_msgs,
         "task_id": str(row.get("task_id", "")),
         "domain": str(row.get("domain", "")),
         "source": str(row.get("source", "")),
     }
+    if reasoning_effort:
+        out["reasoning_effort"] = reasoning_effort
+    return out
 
 
 def main() -> None:
@@ -49,6 +60,8 @@ def main() -> None:
     ap.add_argument("--if_jsonl", required=True)
     ap.add_argument("--ifbench_jsonl", default="/tmp/ifbench_eval/base_preds.jsonl")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--drop_reasoning_content", action="store_true", help="Emit content-only messages (no synthetic reasoning_content)")
+    ap.add_argument("--reasoning_effort", default="low", help="Row-level reasoning_effort value for Halo reasoning_effort_field")
     ap.add_argument("--output", required=True)
     args = ap.parse_args()
 
@@ -64,7 +77,13 @@ def main() -> None:
     ifb_exact = {normalize_for_dedup(p) for p in ifbench_prompts}
     ifb_ngrams = [word_ngrams(p, n=5) for p in ifbench_prompts]
 
-    combined = [_normalize_row(r) for r in entops_raw] + [_normalize_row(r) for r in if_raw]
+    combined = [
+        _normalize_row(r, drop_reasoning_content=args.drop_reasoning_content, reasoning_effort=args.reasoning_effort)
+        for r in entops_raw
+    ] + [
+        _normalize_row(r, drop_reasoning_content=args.drop_reasoning_content, reasoning_effort=args.reasoning_effort)
+        for r in if_raw
+    ]
     rng = random.Random(args.seed)
     rng.shuffle(combined)
 
@@ -80,15 +99,16 @@ def main() -> None:
     for r in combined:
         by_domain[r["domain"]] += 1
         by_source[r["source"]] += 1
-        full_text = "\n".join((m["reasoning_content"] or "") + "\n" + m["content"] for m in r["messages"])
+        full_text = "\n".join((m.get("reasoning_content") or "") + "\n" + m["content"] for m in r["messages"])
         char_lens.append(len(full_text))
         if any(tok in full_text for tok in LEAK_TOKENS):
             leak_hits += 1
         if r["domain"] in EVAL_DOMAINS:
             eval_domain_hits += 1
-        for m in r["messages"]:
-            if m["role"] == "assistant" and not m["reasoning_content"]:
-                missing_rc += 1
+        if not args.drop_reasoning_content:
+            for m in r["messages"]:
+                if m["role"] == "assistant" and not m.get("reasoning_content"):
+                    missing_rc += 1
         if r["domain"] == "if_multi_constraint":
             u_prompt = r["messages"][0]["content"]
             if normalize_for_dedup(u_prompt) in ifb_exact or max_jaccard(u_prompt, ifb_ngrams, n=5) >= 0.35:

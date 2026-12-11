@@ -254,22 +254,28 @@ def merge_lora(adapter_dir: str, output_dir: str, streaming: bool = True) -> Non
 def sample_rollouts(
     model_path: str,
     output_path: str = "/mnt/halo/data/entops_grpo_r1.jsonl",
-    per_domain: int = 60,
+    if_prompts_path: str = "",
+    per_domain: int = 20,
     k: int = 6,
-    seed: int = 300,
+    base_seed: int = 50_000,
+    temperature: float = 0.8,
 ) -> None:
     _ensure_dirs()
     server = _start_vllm_server(model_path)
     try:
-        _run([
+        cmd = [
             "python", "competition/enterprise_ops/score_rollouts.py",
             "--model", model_path,
             "--api_base", "http://localhost:8000/v1",
             "--per_domain", str(per_domain),
             "--k", str(k),
-            "--seed", str(seed),
+            "--base_seed", str(base_seed),
+            "--temperature", str(temperature),
             "--output", output_path,
-        ])
+        ]
+        if if_prompts_path:
+            cmd.extend(["--if_prompts_jsonl", if_prompts_path])
+        _run(cmd)
         volume.commit()
     finally:
         server.terminate()
@@ -288,6 +294,11 @@ def train_offline_grpo(
     model_path: str,
     dataset_path: str = "/mnt/halo/data/entops_grpo_r1.jsonl",
     output_dir: str = "/mnt/halo/checkpoints/inkling2-mini-entops-grpo-r1",
+    learning_rate: float = 5.0e-6,
+    kl_beta: float = 0.05,
+    gradient_accumulation_steps: int = 8,
+    num_train_epochs: float = 1.0,
+    merge_output_dir: str = "",
 ) -> None:
     _ensure_dirs()
     cfg_yaml = _config_with_dataset(
@@ -298,8 +309,30 @@ def train_offline_grpo(
         cfg_yaml,
         f"--model_name_or_path={model_path}",
         f"--output_dir={output_dir}",
+        f"--learning_rate={learning_rate}",
+        f"--kl_beta={kl_beta}",
+        f"--gradient_accumulation_steps={gradient_accumulation_steps}",
+        f"--num_train_epochs={num_train_epochs}",
         "--report_to=none",
     ])
+    if merge_output_dir:
+        out = Path(output_dir)
+        adapter_dir = out
+        if not (out / "adapter_model.safetensors").exists():
+            ckpts = sorted(
+                (p for p in out.glob("checkpoint-*") if p.is_dir()),
+                key=lambda p: int(p.name.split("-")[-1]) if p.name.split("-")[-1].isdigit() else -1,
+            )
+            if not ckpts:
+                raise RuntimeError(f"No checkpoint-* or adapter_model.safetensors found in {output_dir}")
+            adapter_dir = ckpts[-1]
+        print(f"Streaming-merging Offline GRPO adapter from {adapter_dir} -> {merge_output_dir}", flush=True)
+        _run([
+            "python", "scripts/after_training/merge_peft_adapters.py",
+            "--adapter_dir", str(adapter_dir),
+            "--output_dir", merge_output_dir,
+            "--streaming",
+        ])
     volume.commit()
 
 

@@ -1,0 +1,117 @@
+{
+  "model": "/mnt/halo/checkpoints/stage1-v2-entops-sft-merged",
+  "adapter": "",
+  "backend": "vllm",
+  "split": "eval",
+  "per_domain": {
+    "data_retention": {
+      "n": 20,
+      "all_pass_rate": 90.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 90.0,
+      "mean_criteria_rate": 99.29,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.9865,
+      "mean_turns": 6.7
+    },
+    "logistics_sla": {
+      "n": 20,
+      "all_pass_rate": 100.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 100.0,
+      "mean_criteria_rate": 100.0,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 1.0,
+      "mean_turns": 4.0
+    },
+    "procurement_po": {
+      "n": 20,
+      "all_pass_rate": 90.0,
+      "db_pass_rate": 90.0,
+      "constraint_pass_rate": 90.0,
+      "mean_criteria_rate": 92.5,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.931,
+      "mean_turns": 5.8
+    },
+    "saas_seat_license": {
+      "n": 20,
+      "all_pass_rate": 100.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 100.0,
+      "mean_criteria_rate": 100.0,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 1.0,
+      "mean_turns": 5.85
+    },
+    "secops_triage": {
+      "n": 20,
+      "all_pass_rate": 100.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 100.0,
+      "mean_criteria_rate": 100.0,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 1.0,
+      "mean_turns": 5.9
+    }
+  },
+  "seed": 42,
+  "max_tokens": 1024,
+  "temperature": 0.0,
+  "reasoning_effort": "low",
+  "n_tasks": 100,
+  "elapsed_s": 120.5,
+  "all_pass_rate": 96.0,
+  "db_pass_rate": 98.0,
+  "constraint_pass_rate": 96.0,
+  "mean_criteria_rate": 98.36,
+  "forbidden_tool_rate": 0.0,
+  "mean_reward": 0.9835,
+  "mean_turns": 5.65,
+  "top_failures": [
+    [
+      "c_json_sorted_ids",
+      4
+    ],
+    [
+      "db_po_exact",
+      2
+    ],
+    [
+      "c_exact_bullets",
+      2
+    ],
+    [
+      "c_word_range",
+      2
+    ],
+    [
+      "c_has_final_json",
+      2
+    ],
+    [
+      "c_json_valid",
+      2
+    ],
+    [
+      "c_json_keys",
+      2
+    ],
+    [
+      "c_json_outcome",
+      2
+    ],
+    [
+      "c_json_value",
+      2
+    ],
+    [
+      "c_json_policy",
+      2
+    ],
+    [
+      "db_flag_exact",
+      1
+    ]
+  ]
+}

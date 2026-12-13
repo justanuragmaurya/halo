@@ -1,0 +1,121 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini",
+  "adapter": "",
+  "backend": "hf",
+  "split": "eval",
+  "per_domain": {
+    "data_retention": {
+      "n": 10,
+      "all_pass_rate": 80.0,
+      "db_pass_rate": 90.0,
+      "constraint_pass_rate": 80.0,
+      "mean_criteria_rate": 91.43,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.9083,
+      "mean_turns": 5.6
+    },
+    "logistics_sla": {
+      "n": 10,
+      "all_pass_rate": 90.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 90.0,
+      "mean_criteria_rate": 94.17,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.9655,
+      "mean_turns": 4.1
+    },
+    "procurement_po": {
+      "n": 10,
+      "all_pass_rate": 60.0,
+      "db_pass_rate": 80.0,
+      "constraint_pass_rate": 60.0,
+      "mean_criteria_rate": 82.86,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.8167,
+      "mean_turns": 5.4
+    },
+    "saas_seat_license": {
+      "n": 10,
+      "all_pass_rate": 70.0,
+      "db_pass_rate": 90.0,
+      "constraint_pass_rate": 70.0,
+      "mean_criteria_rate": 87.14,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.8922,
+      "mean_turns": 5.3
+    },
+    "secops_triage": {
+      "n": 10,
+      "all_pass_rate": 30.0,
+      "db_pass_rate": 90.0,
+      "constraint_pass_rate": 30.0,
+      "mean_criteria_rate": 75.38,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.794,
+      "mean_turns": 7.2
+    }
+  },
+  "seed": 42,
+  "max_tokens": 1024,
+  "temperature": 0.0,
+  "reasoning_effort": "low",
+  "n_tasks": 50,
+  "elapsed_s": 2852.3,
+  "all_pass_rate": 66.0,
+  "db_pass_rate": 90.0,
+  "constraint_pass_rate": 66.0,
+  "mean_criteria_rate": 86.2,
+  "forbidden_tool_rate": 0.0,
+  "mean_reward": 0.8753,
+  "mean_turns": 5.52,
+  "top_failures": [
+    [
+      "c_json_sorted_ids",
+      12
+    ],
+    [
+      "c_has_final_json",
+      10
+    ],
+    [
+      "c_json_valid",
+      10
+    ],
+    [
+      "c_json_keys",
+      10
+    ],
+    [
+      "c_json_outcome",
+      10
+    ],
+    [
+      "c_json_value",
+      10
+    ],
+    [
+      "c_json_policy",
+      10
+    ],
+    [
+      "c_exact_bullets",
+      9
+    ],
+    [
+      "c_word_range",
+      4
+    ],
+    [
+      "db_po_exact",
+      2
+    ],
+    [
+      "db_flag_exact",
+      1
+    ],
+    [
+      "db_cc_budget_exact",
+      1
+    ]
+  ]
+}

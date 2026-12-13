@@ -1,0 +1,105 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini",
+  "adapter": "",
+  "backend": "hf",
+  "split": "eval",
+  "per_domain": {
+    "data_retention": {
+      "n": 10,
+      "all_pass_rate": 90.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 90.0,
+      "mean_criteria_rate": 99.29,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.9865,
+      "mean_turns": 6.1
+    },
+    "logistics_sla": {
+      "n": 10,
+      "all_pass_rate": 100.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 100.0,
+      "mean_criteria_rate": 100.0,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 1.0,
+      "mean_turns": 4.0
+    },
+    "procurement_po": {
+      "n": 10,
+      "all_pass_rate": 100.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 100.0,
+      "mean_criteria_rate": 100.0,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 1.0,
+      "mean_turns": 6.0
+    },
+    "saas_seat_license": {
+      "n": 10,
+      "all_pass_rate": 40.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 40.0,
+      "mean_criteria_rate": 78.57,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.835,
+      "mean_turns": 5.6
+    },
+    "secops_triage": {
+      "n": 10,
+      "all_pass_rate": 60.0,
+      "db_pass_rate": 90.0,
+      "constraint_pass_rate": 60.0,
+      "mean_criteria_rate": 77.69,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.8345,
+      "mean_turns": 7.3
+    }
+  },
+  "seed": 43,
+  "max_tokens": 1024,
+  "temperature": 0.0,
+  "reasoning_effort": "low",
+  "n_tasks": 50,
+  "elapsed_s": 1087.3,
+  "all_pass_rate": 78.0,
+  "db_pass_rate": 98.0,
+  "constraint_pass_rate": 78.0,
+  "mean_criteria_rate": 91.11,
+  "forbidden_tool_rate": 0.0,
+  "mean_reward": 0.9312,
+  "mean_turns": 5.8,
+  "top_failures": [
+    [
+      "c_json_sorted_ids",
+      11
+    ],
+    [
+      "c_has_final_json",
+      8
+    ],
+    [
+      "c_json_valid",
+      8
+    ],
+    [
+      "c_json_keys",
+      8
+    ],
+    [
+      "c_json_outcome",
+      8
+    ],
+    [
+      "c_json_value",
+      8
+    ],
+    [
+      "c_json_policy",
+      8
+    ],
+    [
+      "db_patch_ticket_exact",
+      1
+    ]
+  ]
+}

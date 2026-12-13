@@ -1,0 +1,117 @@
+{
+  "model": "/mnt/halo/checkpoints/stage2-entops-grpo-r1-merged",
+  "adapter": "",
+  "backend": "hf",
+  "split": "eval",
+  "per_domain": {
+    "data_retention": {
+      "n": 10,
+      "all_pass_rate": 90.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 90.0,
+      "mean_criteria_rate": 99.29,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.9865,
+      "mean_turns": 6.5
+    },
+    "logistics_sla": {
+      "n": 10,
+      "all_pass_rate": 100.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 100.0,
+      "mean_criteria_rate": 100.0,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 1.0,
+      "mean_turns": 4.0
+    },
+    "procurement_po": {
+      "n": 10,
+      "all_pass_rate": 90.0,
+      "db_pass_rate": 90.0,
+      "constraint_pass_rate": 90.0,
+      "mean_criteria_rate": 92.14,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 0.9218,
+      "mean_turns": 5.9
+    },
+    "saas_seat_license": {
+      "n": 10,
+      "all_pass_rate": 100.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 100.0,
+      "mean_criteria_rate": 100.0,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 1.0,
+      "mean_turns": 5.8
+    },
+    "secops_triage": {
+      "n": 10,
+      "all_pass_rate": 100.0,
+      "db_pass_rate": 100.0,
+      "constraint_pass_rate": 100.0,
+      "mean_criteria_rate": 100.0,
+      "forbidden_tool_rate": 0.0,
+      "mean_reward": 1.0,
+      "mean_turns": 5.8
+    }
+  },
+  "seed": 43,
+  "max_tokens": 1024,
+  "temperature": 0.0,
+  "reasoning_effort": "low",
+  "n_tasks": 50,
+  "elapsed_s": 953.1,
+  "all_pass_rate": 96.0,
+  "db_pass_rate": 98.0,
+  "constraint_pass_rate": 96.0,
+  "mean_criteria_rate": 98.29,
+  "forbidden_tool_rate": 0.0,
+  "mean_reward": 0.9817,
+  "mean_turns": 5.6,
+  "top_failures": [
+    [
+      "c_json_sorted_ids",
+      2
+    ],
+    [
+      "db_po_exact",
+      1
+    ],
+    [
+      "db_flag_exact",
+      1
+    ],
+    [
+      "c_exact_bullets",
+      1
+    ],
+    [
+      "c_word_range",
+      1
+    ],
+    [
+      "c_has_final_json",
+      1
+    ],
+    [
+      "c_json_valid",
+      1
+    ],
+    [
+      "c_json_keys",
+      1
+    ],
+    [
+      "c_json_outcome",
+      1
+    ],
+    [
+      "c_json_value",
+      1
+    ],
+    [
+      "c_json_policy",
+      1
+    ]
+  ]
+}

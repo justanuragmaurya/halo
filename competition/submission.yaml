@@ -28,13 +28,13 @@ track: "ft-inkling"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: ["modal", "nebius", "openrouter", "white-circle", "lovable"]
+partner_tracks: ["modal", "nebius", "lovable"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
 title: "Post-training Inkling-2-Mini for EnterpriseOps multi-turn policy execution and strict constraint compliance"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Post-trains thinkingmachines/Inkling-2-Mini (text-tower attention LoRA SFT + turn-level Offline GRPO via Halo on 1x H200) on multi-turn SQLite EnterpriseOps workflows with strict policy-compliance and dense output constraints, evaluated on 5 structurally disjoint unseen enterprise domains and untouched public allenai/IFBench_test."
+description: "Two-stage Halo 1.3.0 post-training (text-tower attention LoRA SFT on 2,835 verified rows + turn-level Offline GRPO on 194 on-policy groups, streaming-merged to native NVFP4/MXFP8) raising thinkingmachines/Inkling-2-Mini from 72.67% to 94.67% (+22.00 pp) on 5 structurally disjoint unseen EnterpriseOps domains across 3 official stock-Halo HF seeds (150 tasks)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  command: "python competition/enterprise_ops/eval.py --model justanurag/inkling-2-mini-enterprise-ops-grpo --backend hf --split eval --per_domain 10 --seed 42 --batch_size 16 --output_dir /tmp/entops_eval"
+  config: "competition/enterprise_ops/configs/offline_grpo_inkling2_mini.yaml"
+  gpus: 1
+  hardware: "H200"
+  minutes: 17
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,33 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "Unseen EnterpriseOps all-pass rate (DB exact-match AND all final programmatic constraints)"
+  unit: "%"
+  baseline: 72.67
+  value: 94.67
+  repeats: 3
+  seed: 42
+  conditions: "Stock Halo 1.3.0 HF backend (--backend hf), 1x H200, split=eval (5 structurally disjoint unseen domains: procurement_po, secops_triage, logistics_sla, saas_seat_license, data_retention), per_domain=10 (50 unseen tasks/seed across seeds 42, 43, 44 = 150 unseen tasks per model), max_turns=8, max_tokens=1024, temperature=0.0, reasoning_effort=low, batch_size=16 (seed 42 ran at batch_size=4). Secondary untouched public allenai/IFBench_test (n=300, vLLM) and vLLM eval progression (n=100, seed 42) also reported."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "Official HF seed 42 all-pass (n=50 unseen)", baseline: 66.0, value: 96.0}
+    - {label: "Official HF seed 43 all-pass (n=50 unseen)", baseline: 78.0, value: 96.0}
+    - {label: "Official HF seed 44 all-pass (n=50 unseen)", baseline: 74.0, value: 92.0}
+    - {label: "Official HF domain saas_seat_license (3-seed mean, n=30)", baseline: 50.0, value: 100.0}
+    - {label: "Official HF domain secops_triage (3-seed mean, n=30)", baseline: 53.3, value: 100.0}
+    - {label: "Official HF domain logistics_sla (3-seed mean, n=30)", baseline: 90.0, value: 100.0}
+    - {label: "Official HF domain data_retention (3-seed mean, n=30)", baseline: 86.7, value: 90.0}
+    - {label: "Official HF domain procurement_po (3-seed mean, n=30)", baseline: 83.3, value: 83.3}
+    - {label: "Official HF DB exact-match rate (3-seed mean, n=150)", baseline: 94.67, value: 96.67}
+    - {label: "Official HF strict constraint pass rate (3-seed mean, n=150)", baseline: 72.67, value: 94.67}
+    - {label: "Official HF mean verifier criteria pass (3-seed mean, n=150)", baseline: 88.34, value: 97.24}
+    - {label: "Official HF mean continuous reward (3-seed mean, n=150)", baseline: 0.903, value: 0.971}
+    - {label: "Official HF forbidden override tool rate (3-seed mean, n=150)", baseline: 0.0, value: 0.0}
+    - {label: "vLLM unseen eval all-pass (seed 42, n=100)", baseline: 58.0, value: 97.0}
+    - {label: "Secondary OOD allenai/IFBench_test strict accuracy (n=300, vLLM)", baseline: 50.67, value: 47.33}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,17 +117,18 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
-                        # make it public for your final submission.
-  recipe: "competition/enterprise_ops/configs/sft_inkling2_mini.yaml"            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "competition/enterprise_ops/generate_sft_data.py"      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: "python competition/enterprise_ops/eval.py --model thinkingmachines/Inkling-2-Mini --backend hf --split eval --per_domain 20 --seed 42 --output_dir /tmp/entops_eval"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: "competition/enterprise_ops/generators/eval_domains.py"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
+  checkpoint: "https://huggingface.co/justanurag/inkling-2-mini-enterprise-ops-grpo"
+  recipe: "competition/enterprise_ops/configs/sft_inkling2_mini.yaml"
+  command: "halo launch sft competition/enterprise_ops/configs/sft_inkling2_mini.yaml -n 1 --report_to=none --seed=42 && python scripts/merging/merge_peft_adapters.py --adapter_path <stage1_ckpt> --output_path <stage1_merged> --streaming && halo launch offline-grpo competition/enterprise_ops/configs/offline_grpo_inkling2_mini.yaml -n 1 --report_to=none --seed=42 && python scripts/merging/merge_peft_adapters.py --adapter_path <stage2_ckpt> --output_path <stage2_merged> --streaming"
+  dataset: "https://huggingface.co/datasets/justanurag/enterprise-ops-multiconstraint-sft-grpo"
+  dataset_code: "competition/enterprise_ops/generate_entops_bulk.py, competition/enterprise_ops/generate_if_nemo.py, competition/enterprise_ops/build_stage1_dataset.py, competition/enterprise_ops/score_rollouts.py"
+  generated_with:
+    - "nebius: deepseek-ai/DeepSeek-V4.1-Flash-1017-fast"
+    - "nebius: Qwen/Qwen3-30B-A3B-Instruct-2507"
+    - "local-on-policy-vllm: thinkingmachines/Inkling-2-Mini (Stage 1 SFT checkpoint)"
+  eval_command: "python competition/enterprise_ops/eval.py --model justanurag/inkling-2-mini-enterprise-ops-grpo --backend hf --split eval --per_domain 10 --seed 42 --batch_size 16 --output_dir /tmp/entops_eval"
+  eval_data: "competition/enterprise_ops/generators/eval_domains.py"
+  post: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -120,8 +136,8 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: "Modal: all 1x NVIDIA H200 GPU training (Stage 1 LoRA SFT, Stage 2 Offline GRPO, --streaming LoRA merges), on-policy K=6 vLLM rollout sampling, vLLM ablations (EnterpriseOps + IFBench_test), and 6 official stock-Halo HF eval runs across 3 seeds (~$25-30 total GPU compute). Nebius Token Factory: NVIDIA NeMo Data Designer multi-constraint IF synthesis (2,200 dispatched -> 1,835 verified rows using deepseek-ai/DeepSeek-V4.1-Flash-1017-fast and Qwen/Qwen3-30B-A3B-Instruct-2507, ~$2.50 total API spend). Lovable: public interactive writeup and evaluation dashboard."
+  url: ""
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -148,22 +164,31 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
+trajectories:
+  - "https://huggingface.co/datasets/justanurag/enterprise-ops-multiconstraint-sft-grpo/resolve/main/trajectories.tar.gz"
 builds_on:
-  - "https://huggingface.co/datasets/ServiceNow-AI/EnterpriseOps-Gym (task design inspiration; all schemas/generators in competition/enterprise_ops/ are newly implemented)"
+  - "https://huggingface.co/datasets/ServiceNow-AI/EnterpriseOps-Gym (task design inspiration; all schemas, SQLite sandboxes, and parametric generators in competition/enterprise_ops/ are newly implemented)"
   - "https://huggingface.co/datasets/allenai/IFBench_test (untouched public OOD constraint-following evaluation benchmark)"
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
-                    # without signing in. Required with final_review: true. Keep it online until results
-                    # are out. Cover: what you did and why, method, results, how to
-                    # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
-                    # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents:             # coding agents used: - {name: "Claude Code", model: "..."}
+  - "https://docs.nvidia.com/nemo/datadesigner/ (NVIDIA NeMo Data Designer framework used to synthesize and validate the 1,835 multi-constraint IF training examples)"
+writeup: ""
+artifacts:
+  - "competition/enterprise_ops/artifacts/official_hf_base_s42_summary.json"
+  - "competition/enterprise_ops/artifacts/official_hf_stage2_s42_summary.json"
+  - "competition/enterprise_ops/artifacts/official_hf_base_s43_summary.json"
+  - "competition/enterprise_ops/artifacts/official_hf_stage2_s43_summary.json"
+  - "competition/enterprise_ops/artifacts/official_hf_base_s44_summary.json"
+  - "competition/enterprise_ops/artifacts/official_hf_stage2_s44_summary.json"
+  - "competition/enterprise_ops/artifacts/vllm_eval_base_s42_summary.json"
+  - "competition/enterprise_ops/artifacts/vllm_eval_pilot_s42_summary.json"
+  - "competition/enterprise_ops/artifacts/vllm_eval_stage1_v2_s42_summary.json"
+  - "competition/enterprise_ops/artifacts/vllm_eval_stage2_grpo_s42_summary.json"
+agents:
   - {name: "Claude Code", model: "claude-opus-5-5"}
+  - {name: "Claude Code", model: "claude-sonnet-5-5"}
   - {name: "Antigravity", model: "Gemini 4 Neon"}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: "Stage 1 SFT uses competition/enterprise_ops/configs/sft_inkling2_mini.yaml (1 epoch, 21 steps, lr=5e-5, r=16 text-tower attention LoRA, reasoning_effort_field=reasoning_effort at low, content-only targets); Stage 2 Offline GRPO uses competition/enterprise_ops/configs/offline_grpo_inkling2_mini.yaml (1 epoch, lr=5e-6, kl_beta=0.05, loss_type=dapo, advantage_method=quantile_norm on 194 on-policy K=6 groups). Both stages are merged with Halo's merge_peft_adapters.py --streaming to preserve native NVFP4/MXFP8 expert quantization (18.2 GiB). Both unmerged LoRA adapters are also archived under adapters/ in the HuggingFace model repo. Zero evaluation domains or IFBench prompts appear in training data (audit: eval_domain_hits=0, ifbench_overlaps=0, leak_hits=0, max 5-gram Jaccard=0.0364). Modal batch orchestration script is in competition/enterprise_ops/modal_app.py."
+limitations: "Post-training adapts only text-tower attention (LoRA r=16) with frozen MoE experts; multimodal vision inputs and GUI/browser automation are untested. On untouched general-domain allenai/IFBench_test (n=300, vLLM), strict accuracy traded off -3.33 pp (50.67% -> 47.33%), and on unseen domain procurement_po DB exact-match moved 93.3% -> 83.3% (overall domain all-pass unchanged at 83.3%). Seed 42 official HF eval ran at batch_size=4 (~39-47 min) before batch_size=16 optimization (~16-18 min on seeds 43 and 44)."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "thinkingmachines/Inkling-2-Mini"}  # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "thinkingmachines/Inkling-2-Mini"}

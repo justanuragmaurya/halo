@@ -128,7 +128,7 @@ finetune:
     - "local-on-policy-vllm: thinkingmachines/Inkling-2-Mini (Stage 1 SFT checkpoint)"
   eval_command: "python competition/enterprise_ops/eval.py --model justanurag/inkling-2-mini-enterprise-ops-grpo --backend hf --split eval --per_domain 10 --seed 42 --batch_size 16 --output_dir /tmp/entops_eval"
   eval_data: "competition/enterprise_ops/generators/eval_domains.py"
-  post: ""
+  post: "https://x.com/oganuragmaurya/status/2131958956709093634"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)

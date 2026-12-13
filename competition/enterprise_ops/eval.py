@@ -37,16 +37,40 @@ from competition.enterprise_ops.schema import EpisodeVerdict, OpsTask, build_ini
 
 
 def _strip_reasoning_prefix(text: str) -> str:
-    """Keep assistant final content if a raw HF generation includes Inkling thinking tags."""
-    for marker in ("<|end_thought|>", "</think>"):
-        if marker in text:
-            text = text.split(marker, 1)[-1]
+    """Extract clean assistant content from raw Inkling-2 HF output or vLLM strings.
+
+    Raw Inkling-2-Mini `model.generate(..., skip_special_tokens=False)` emits:
+      `<|message_model|><|content_thinking|>...<|end_message|><|message_model|><|content_text|>REPLY<|end_message|><|content_model_end_sampling|>`
+    or native tool calls:
+      `<|message_model|>tool<|content_invoke_tool_json|>{...}<|end_message|><|content_model_end_sampling|>`
+    """
+    text = text.replace("<|content_model_end_sampling|>", "").replace("<|endoftext|>", "")
+    if "<|content_text|>" in text:
+        # Keep the text segment(s) after `<|content_text|>` (also preserve any trailing native tool invoke tokens)
+        parts = text.split("<|content_text|>")
+        tail = parts[-1]
+        if "<|content_invoke_tool_json|>" in tail:
+            # Keep both prose and trailing native tool JSON
+            text = tail.replace("<|message_model|>", "")
+        else:
+            text = tail.split("<|end_message|>", 1)[0]
+    elif "<|content_invoke_tool_json|>" in text:
+        # Drop any leading thinking block before the first native tool call
+        idx = text.find("<|content_invoke_tool_json|>")
+        text = text[idx:]
+    else:
+        for marker in ("<|end_thought|>", "</think>"):
+            if marker in text:
+                text = text.split(marker, 1)[-1]
+        if "<|content_thinking|>" in text:
+            # Thinking block never transitioned to `<|content_text|>` (truncated) -> fallback to thought body
+            text = text.split("<|content_thinking|>", 1)[-1].split("<|end_message|>", 1)[0]
+
     for prefix in ("<|content_text|>", "<|message_model|>"):
         if text.startswith(prefix):
             text = text[len(prefix) :]
-    for suffix in ("<|end_message|>", "<|endoftext|>"):
-        if text.endswith(suffix):
-            text = text[: -len(suffix)]
+    if text.endswith("<|end_message|>") and "<|content_invoke_tool_json|>" not in text:
+        text = text[: -len("<|end_message|>")]
     return text.strip()
 
 
@@ -89,16 +113,31 @@ class HFChatRunner:
 
     def __init__(self, model_name_or_path: str, adapter_path: str = "", reasoning_effort: str = "low") -> None:
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from transformers import AutoConfig, AutoModelForCausalLM, AutoModelForImageTextToText, AutoTokenizer
+
+        try:
+            from halo.models.families.inkling2 import apply_inkling2_patches
+
+            apply_inkling2_patches()
+        except Exception:
+            pass
 
         self.torch = torch
         self.reasoning_effort = reasoning_effort
         self.tokenizer = AutoTokenizer.from_pretrained(model_name_or_path, trust_remote_code=True)
         self.tokenizer.padding_side = "left"
         if self.tokenizer.pad_token is None:
-            self.tokenizer.pad_token = self.tokenizer.eos_token
+            if "<|endoftext|>" in self.tokenizer.get_vocab():
+                self.tokenizer.pad_token = "<|endoftext|>"
+            else:
+                self.tokenizer.pad_token = self.tokenizer.eos_token
 
-        self.model = AutoModelForCausalLM.from_pretrained(
+        cfg = AutoConfig.from_pretrained(model_name_or_path, trust_remote_code=True)
+        model_type = getattr(cfg, "model_type", "")
+        is_vlm = model_type.startswith("inkling2") or (type(cfg) in AutoModelForImageTextToText._model_mapping)
+        auto_cls = AutoModelForImageTextToText if is_vlm else AutoModelForCausalLM
+
+        self.model = auto_cls.from_pretrained(
             model_name_or_path,
             torch_dtype=torch.bfloat16,
             device_map="auto",
@@ -110,6 +149,7 @@ class HFChatRunner:
             self.model = PeftModel.from_pretrained(self.model, adapter_path)
             self.model = self.model.merge_and_unload()
         self.model.eval()
+        self.eos_token_id = getattr(self.model.config, "eos_token_id", None) or self.tokenizer.eos_token_id
 
     def generate_batch(
         self,
@@ -142,7 +182,7 @@ class HFChatRunner:
             "max_new_tokens": max_new_tokens,
             "do_sample": do_sample,
             "pad_token_id": self.tokenizer.pad_token_id,
-            "eos_token_id": self.tokenizer.eos_token_id,
+            "eos_token_id": self.eos_token_id,
         }
         if do_sample:
             gen_kwargs["temperature"] = temperature
@@ -154,7 +194,7 @@ class HFChatRunner:
         replies: list[str] = []
         for i in range(len(prompts)):
             new_tokens = out[i, prompt_len:]
-            # Keep special tokens first so `<|content_invoke_tool_json|>` and `<|end_thought|>` survive parsing
+            # Keep special tokens so `<|content_thinking|>`, `<|content_text|>`, and `<|content_invoke_tool_json|>` parse cleanly
             raw = self.tokenizer.decode(new_tokens, skip_special_tokens=False)
             replies.append(_strip_reasoning_prefix(raw))
         return replies

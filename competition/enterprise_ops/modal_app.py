@@ -351,7 +351,8 @@ def run_official_hf_eval(
     model_path: str = "thinkingmachines/Inkling-2-Mini",
     adapter_path: str = "",
     seed: int = 42,
-    per_domain: int = 20,
+    per_domain: int = 10,
+    batch_size: int = 16,
     output_dir: str = "/mnt/halo/evals/entops_official",
 ) -> None:
     _ensure_dirs()
@@ -362,7 +363,7 @@ def run_official_hf_eval(
         "--split", "eval",
         "--per_domain", str(per_domain),
         "--seed", str(seed),
-        "--batch_size", "4",
+        "--batch_size", str(batch_size),
         "--output_dir", output_dir,
     ]
     if adapter_path:

@@ -137,7 +137,7 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: "Modal: all 1x NVIDIA H200 GPU training (Stage 1 LoRA SFT, Stage 2 Offline GRPO, --streaming LoRA merges), on-policy K=6 vLLM rollout sampling, vLLM ablations (EnterpriseOps + IFBench_test), and 6 official stock-Halo HF eval runs across 3 seeds (~$25-30 total GPU compute). Nebius Token Factory: NVIDIA NeMo Data Designer multi-constraint IF synthesis (2,200 dispatched -> 1,835 verified rows using deepseek-ai/DeepSeek-V4.1-Flash-1017-fast and Qwen/Qwen3-30B-A3B-Instruct-2507, ~$2.50 total API spend). Lovable: public interactive writeup and evaluation dashboard."
-  url: ""
+  url: "https://inkling-enterprise-arena.lovable.app"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -170,7 +170,7 @@ builds_on:
   - "https://huggingface.co/datasets/ServiceNow-AI/EnterpriseOps-Gym (task design inspiration; all schemas, SQLite sandboxes, and parametric generators in competition/enterprise_ops/ are newly implemented)"
   - "https://huggingface.co/datasets/allenai/IFBench_test (untouched public OOD constraint-following evaluation benchmark)"
   - "https://docs.nvidia.com/nemo/datadesigner/ (NVIDIA NeMo Data Designer framework used to synthesize and validate the 1,835 multi-constraint IF training examples)"
-writeup: ""
+writeup: "https://inkling-enterprise-arena.lovable.app"
 artifacts:
   - "competition/enterprise_ops/artifacts/official_hf_base_s42_summary.json"
   - "competition/enterprise_ops/artifacts/official_hf_stage2_s42_summary.json"
